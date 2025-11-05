@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Shoolini Placements CRM — Advanced</title>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+:root{
+  --primary:#0046ff; --accent:#00c49f; --muted:#6b7280; --bg:#f5f7fb;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter, system-ui, Arial, sans-serif;background:var(--bg);color:#0f1724}
+.sidebar{
+  position:fixed; left:0; top:0; bottom:0; width:260px;
+  background:linear-gradient(180deg,var(--primary),#02286b);
+  color:white; padding:22px;
+  display:flex;flex-direction:column;gap:12px;
+}
+.brand{display:flex;align-items:center;gap:12px}
+.brand img{width:72px;height:auto;border-radius:8px;background:white;padding:6px}
+.brand h2{font-size:18px;margin:0;color:white}
+.side-nav{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.side-nav a{color:white;text-decoration:none;padding:10px;border-radius:8px}
+.side-nav a.active, .side-nav a:hover{background:#eaf4ff;color:#000;font-weight:700}
+
+.user-info{margin-top:auto;font-size:13px;color:#dbeafe}
+.main{margin-left:280px;padding:22px;}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
+.card{background:white;border-radius:12px;padding:16px;box-shadow:0 6px 20px rgba(15,23,42,0.06);border:1px solid rgba(15,23,42,0.03)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:980px){ .grid{grid-template-columns:1fr} .sidebar{position:relative;width:100%} .main{margin-left:0;padding:12px} }
+
+h3{margin:0 0 10px 0;color:var(--primary)}
+input,select,textarea,button{font-family:inherit}
+input,select,textarea{
+  width:100%; padding:10px; margin:6px 0; border-radius:8px; border:1px solid #e6eef8;
+  background:#fff;
+}
+button{padding:10px 14px;border-radius:8px;border:0;background:var(--primary);color:#fff;cursor:pointer}
+button.secondary{background:#eef2ff;color:#001;}
+.small{font-size:13px;color:var(--muted)}
+.table-scroll{max-height:260px;overflow:auto;margin-top:10px}
+.table{width:100%;border-collapse:collapse}
+.table th,.table td{padding:8px;border-bottom:1px solid #eef2ff;font-size:13px;text-align:left}
+.search-box{display:flex;gap:8px;align-items:center}
+.kpi{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.kpi .item{flex:1;padding:12px;border-radius:10px;background:white;text-align:center}
+.badge{display:inline-block;padding:6px 8px;background:#f3f4f6;border-radius:8px;color:#111;font-weight:600}
+.footer-note{font-size:12px;color:var(--muted);margin-top:12px}
+.red-row{background:#fff6f6;}
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<div class="sidebar">
+  <div class="brand">
+    <!-- Put your logo file (logo.png) next to index.html -->
+    <img src="logo.png" alt="Shoolini Logo" onerror="this.style.display='none'">
+    <div>
+      <h2>Shoolini Placements CRM</h2>
+      <div class="small">Online Degrees · NAAC A+</div>
+    </div>
+  </div>
+
+  <nav class="side-nav" id="nav">
+    <a href="#" data-tab="dashboard" class="active" onclick="navClick(event)">📊 Dashboard</a>
+    <a href="#" data-tab="students" onclick="navClick(event)">🎓 Students Contacted Today</a>
+    <a href="#" data-tab="trained" onclick="navClick(event)">🔥 Trained Students</a>
+    <a href="#" data-tab="companies" onclick="navClick(event)">🏢 Companies</a>
+    <a href="#" data-tab="placements" onclick="navClick(event)">✅ Placements</a>
+    <!-- NEW: Blacklisted tab right below Placements as requested -->
+    <a href="#" data-tab="blacklisted" onclick="navClick(event)">🛑 Blacklisted Students</a>
+    <a href="#" data-tab="followups" onclick="navClick(event)">⏰ Follow-ups</a>
+    <a href="#" data-tab="feedback" onclick="navClick(event)">🗣 Feedback Summary</a>
+    <a href="#" data-tab="search" onclick="navClick(event)">🔍 Search</a>
+    <a href="#" data-tab="admin" onclick="navClick(event)" id="adminLink">🧰 Admin Tools</a>
+    <a href="#" data-tab="help" onclick="navClick(event)">❓ Help</a>
+  </nav>
+
+  <div class="user-info card">
+    <div><b id="sidebarUser">Not logged in</b></div>
+    <div class="small" id="sidebarEmail">Login required</div>
+    <div style="margin-top:8px">
+      <button onclick="logout()" style="width:100%;background:#ff4d4f">Logout</button>
+    </div>
+    <div class="footer-note">Placement CRM v2025.1</div>
+  </div>
+</div>
+
+<!-- Main -->
+<div class="main">
+  <!-- Login card (shown initially) -->
+  <div id="loginCard" class="card" style="margin-bottom:18px">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <h3>🔐 Team Login</h3>
+        <div class="small">Use your Shoolini email. Password: <span class="badge">Shoolini@123</span></div>
+      </div>
+      <div style="min-width:260px">
+        <input id="loginEmail" placeholder="Email (exact)">
+        <input id="loginPassword" placeholder="Password" type="password">
+        <div style="display:flex;gap:8px;margin-top:6px">
+          <button onclick="doLogin()">Login</button>
+          <button class="secondary" onclick="showHelp()">Help</button>
+        </div>
+        <div id="loginMsg" class="small" style="color:#b91c1c;margin-top:6px"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- App body: all tabs -->
+  <div id="app" style="display:none">
+
+    <!-- DASHBOARD -->
+    <div id="dashboard" class="tab card p-3">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <h3>📊 Dashboard</h3>
+          <div class="small">Overview — real-time counts & charts</div>
+        </div>
+        <div>
+          <button onclick="exportAll()">⬇ Export All CSVs</button>
+          <button class="secondary" onclick="backupJSON()">📦 Backup JSON</button>
+        </div>
+      </div>
+
+      <div class="grid" style="margin-top:18px">
+        <div class="card item">
+          <div class="kpi">
+            <div><div class="small">Students Contacted Today</div><h3 id="kpiStudents">0</h3></div>
+            <div><div class="small">Companies</div><h3 id="kpiCompanies">0</h3></div>
+            <div><div class="small">Trained</div><h3 id="kpiTrained">0</h3></div>
+          </div>
+        </div>
+        <div class="card p-3">
+          <h4 class="small">Contacts by Reason</h4>
+          <canvas id="pieChart" style="max-height:220px"></canvas>
+        </div>
+        <div class="card p-3">
+          <h4 class="small">Contacts — Last 14 days</h4>
+          <canvas id="lineChart" style="max-height:220px"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- STUDENTS CONTACTED TODAY -->
+    <div id="students" class="tab card p-3" style="display:none; margin-top:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <h3>🎓 Students Contacted Today</h3>
+          <div class="small">Add students contacted today. Search & export available below.</div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <input id="filterStudent" placeholder="Filter by name / reg" oninput="renderStudentsTable()" style="min-width:220px">
+          <button onclick="exportCSV('students')">⬇ Export Students</button>
+        </div>
+      </div>
+
+      <div class="card p-3 mt-3">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+          <input id="s_fullname" placeholder="Full Name">
+          <input id="s_regno" placeholder="Registration Number">
+          <select id="s_gender"><option value="">Gender</option><option>Male</option><option>Female</option><option>Other</option></select>
+          <input id="s_sem" placeholder="Semester">
+          <input id="s_whatsapp" placeholder="WhatsApp Number">
+          <input id="s_phone" placeholder="Calling Number">
+          <select id="s_contactFor"><option>Contacted For</option><option>Company JD Info</option><option>Mock Interview</option><option>Follow Up</option><option>Feedback</option></select>
+          <input id="s_time" type="time" placeholder="Time Contacted">
+          <input id="s_next" type="date" placeholder="Next Follow-up Date">
+          <input id="s_batch" placeholder="Batch / Session">
+          <select id="s_feedback_oncall"><option>Call Feedback</option><option>Polite</option><option>Neutral</option><option>Rude</option><option>No Reply</option></select>
+          <textarea id="s_remarks" placeholder="Next follow-up remarks / notes"></textarea>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button onclick="addStudentContact()">Save Contact</button>
+          <button class="secondary" onclick="bulkPaste('students')">Paste Bulk</button>
+          <input id="fileStudents" type="file" accept=".csv" onchange="importCSV(event,'students')">
+        </div>
+      </div>
+
+      <div class="table-scroll card p-3 mt-3">
+        <table class="table" id="studentsTable"><thead><tr>
+          <th>Reg</th><th>Name</th><th>Batch</th><th>Contact For</th><th>Time</th><th>Next Follow-up</th><th>Call Feedback</th><th>AddedBy</th>
+        </tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+
+    <!-- TRAINED -->
+    <div id="trained" class="tab card p-3" style="display:none;margin-top:12px">
+      <h3>🔥 Trained Students</h3>
+      <div class="card p-3">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+          <input id="t_name" placeholder="Full Name">
+          <input id="t_reg" placeholder="Registration No">
+          <input id="t_company" placeholder="Company">
+          <input id="t_phone" placeholder="Phone / Contact">
+          <input id="t_city" placeholder="City">
+          <select id="t_english"><option>English Proficiency</option><option>Basic</option><option>Intermediate</option><option>Advanced</option></select>
+          <select id="t_gender"><option>Gender</option><option>Male</option><option>Female</option><option>Other</option></select>
+          <input id="t_sem" placeholder="Semester">
+          <input id="t_batch" placeholder="Batch / Session">
+          <input id="t_date" type="date" placeholder="Date of Training">
+          <select id="t_response"><option>Response</option><option>Selected</option><option>Rejected</option><option>Maybe</option></select>
+          <textarea id="t_feedback" placeholder="Feedback"></textarea>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button onclick="addTrained()">Save Trained</button>
+          <button class="secondary" onclick="bulkPaste('trained')">Paste Bulk</button>
+          <input id="fileTrained" type="file" accept=".csv" onchange="importCSV(event,'trained')">
+          <button onclick="exportCSV('trained')">⬇ Export Trained</button>
+        </div>
+      </div>
+
+      <div class="table-scroll card p-3 mt-3">
+        <table class="table" id="trainedTable"><thead><tr>
+          <th>Reg</th><th>Name</th><th>Company</th><th>English</th><th>Phone</th><th>Date</th><th>AddedBy</th>
+        </tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+
+    <!-- COMPANIES (Nikhil & Shyam only) -->
+    <div id="companies" class="tab card p-3" style="display:none;margin-top:12px">
+      <h3>🏢 Companies (visible to Nikhil & Shyam)</h3>
+      <div class="card p-3">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+          <input id="c_name" placeholder="Company Name">
+          <input id="c_type" placeholder="Company Type">
+          <input id="c_date" type="date" placeholder="Date (today)">
+          <input id="c_loc" placeholder="Location">
+          <select id="c_format"><option>Interview Format</option><option>Online</option><option>Offline</option></select>
+          <input id="c_skill" placeholder="Skills Required">
+          <input id="c_ctc" placeholder="Freshers CTC">
+          <input id="c_jd" placeholder="JD Link">
+          <input id="c_batch2" placeholder="Batch / Session">
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button onclick="addCompany()">Save Company</button>
+          <button class="secondary" onclick="bulkPaste('companies')">Paste Bulk</button>
+          <input id="fileCompanies" type="file" accept=".csv" onchange="importCSV(event,'companies')">
+          <button onclick="exportCSV('companies')">⬇ Export Companies</button>
+        </div>
+      </div>
+      <div class="table-scroll card p-3 mt-3">
+        <table class="table" id="companiesTable"><thead><tr>
+          <th>Name</th><th>Type</th><th>Date</th><th>CTC</th><th>JD</th><th>AddedBy</th>
+        </tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+
+    <!-- PLACEMENTS -->
+    <div id="placements" class="tab card p-3" style="display:none;margin-top:12px">
+      <h3>✅ Placements</h3>
+      <div class="card p-3">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+          <input id="p_name" placeholder="Student Name">
+          <input id="p_reg" placeholder="Registration No">
+          <input id="p_company" placeholder="Company">
+          <input id="p_ctc" placeholder="CTC">
+          <input id="p_date" type="date" placeholder="Date">
+          <input id="p_hr" placeholder="HR Contact">
+          <select id="p_mode"><option>Mode</option><option>On-Campus</option><option>Off-Campus</option></select>
+          <textarea id="p_remarks" placeholder="Remarks"></textarea>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button onclick="addPlacement()">Save Placement</button>
+          <button onclick="exportCSV('placements')">⬇ Export Placements</button>
+        </div>
+      </div>
+      <div class="table-scroll card p-3 mt-3">
+        <table class="table" id="placementsTable"><thead><tr>
+          <th>Reg</th><th>Name</th><th>Company</th><th>CTC</th><th>Date</th><th>AddedBy</th>
+        </tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+
+    <!-- NEW: BLACKLISTED STUDENTS -->
+    <div id="blacklisted" class="tab card p-3" style="display:none;margin-top:12px">
+      <h3>🛑 Blacklisted Students</h3>
+      <div class="small">Add students who are blacklisted or uncooperative, with reason and details.</div>
+      <div class="card p-3 mt-3">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+          <input id="b_name" placeholder="Full Name">
+          <input id="b_reg" placeholder="Registration No">
+          <input id="b_batch" placeholder="Batch / Session">
+          <input id="b_course" placeholder="Course">
+          <input id="b_sem" placeholder="Semester">
+          <input id="b_offer" placeholder="Offer Letter Link (if placed)">
+          <textarea id="b_reason" placeholder="If not placed, why?"></textarea>
+          <input id="b_trainer" placeholder="Trainer Name">
+          <input id="b_counsellor" placeholder="Counsellor Name">
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button onclick="addBlacklisted()">Save Record</button>
+          <button class="secondary" onclick="bulkPaste('blacklisted')">Paste Bulk</button>
+          <input id="fileBlacklisted" type="file" accept=".csv" onchange="importCSV(event,'blacklisted')">
+          <button onclick="exportCSV('blacklisted')">⬇ Export Blacklisted</button>
+        </div>
+      </div>
+
+      <div class="table-scroll card p-3 mt-3">
+        <table class="table" id="blacklistedTable"><thead><tr>
+          <th>Reg</th><th>Name</th><th>Batch</th><th>Course</th><th>Semester</th><th>Offer Letter</th><th>Reason</th><th>Trainer</th><th>Counsellor</th><th>AddedBy</th>
+        </tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+
+    <!-- FOLLOW-UPS -->
+    <div id="followups" class="tab card p-3" style="display:none;margin-top:12px">
+      <h3>⏰ Follow-ups</h3>
+      <div class="small">Students with next follow-up date <= today</div>
+      <div class="table-scroll card p-3 mt-3">
+        <table class="table" id="followupTable"><thead><tr>
+          <th>Reg</th><th>Name</th><th>Next Follow-up</th><th>Remarks</th><th>AddedBy</th>
+        </tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+
+    <!-- FEEDBACK SUMMARY -->
+    <div id="feedback" class="tab card p-3" style="display:none;margin-top:12px">
+      <h3>🗣 Feedback Summary</h3>
+      <div class="grid">
+        <div class="card p-3">
+          <h4 class="small">Call Feedback Distribution</h4>
+          <canvas id="feedbackPie" style="max-height:220px"></canvas>
+        </div>
+        <div class="card p-3">
+          <h4 class="small">Responsive Rate</h4>
+          <div id="feedbackStats" style="font-size:18px;margin-top:10px"></div>
+        </div>
+        <div class="card p-3">
+          <h4 class="small">Rude / No-reply Count</h4>
+          <div id="rudeCount" style="font-size:18px;margin-top:10px"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SEARCH -->
+    <div id="search" class="tab card p-3" style="display:none;margin-top:12px">
+      <h3>🔍 Search Student by Registration Number</h3>
+      <div style="display:flex;gap:8px;align-items:center">
+        <input id="searchRegInput" placeholder="Enter registration number">
+        <button onclick="doSearch()">Search</button>
+        <button class="secondary" onclick="renderSearchAll()">Show All</button>
+      </div>
+      <div id="searchOutput" class="card p-3 mt-3"></div>
+    </div>
+
+    <!-- ADMIN -->
+    <div id="admin" class="tab card p-3" style="display:none;margin-top:12px">
+      <h3>🧰 Admin Tools (Nikhil)</h3>
+      <div style="display:flex;gap:8px">
+        <button onclick="exportAll()">⬇ Export All CSVs</button>
+        <button onclick="backupJSON()">📦 Backup JSON</button>
+        <button onclick="restorePrompt()">🔁 Restore JSON</button>
+        <button style="background:#ff4d4f" onclick="forceClear()">🧹 Clear All Data</button>
+      </div>
+      <div class="small" style="margin-top:8px">Only Nikhil can see and use these tools.</div>
+    </div>
+
+    <!-- HELP -->
+    <div id="help" class="tab card p-3" style="display:none;margin-top:12px">
+      <h3>❓ Help & Hosting</h3>
+      <ol>
+        <li>Place <b>logo.png</b> in same folder as this file (so the sidebar shows the logo).</li>
+        <li>Open this file in Chrome to use offline or upload to Netlify for a public link.</li>
+        <li>To host: go to <code>https://app.netlify.com/drop</code> and drag-drop <code>index.html</code> and <code>logo.png</code>.</li>
+        <li>All data stored locally in your browser (localStorage). To share across team, request Firebase/Sheets integration later.</li>
+      </ol>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* --------------------------
+  Placements CRM — Single File
+  - Role-based access
+  - localStorage persistence
+  - CSV export per module + export all
+  - Charts via Chart.js
+  - Logo: logo.png (same folder)
+---------------------------*/
+
+const USERS = {
+  "nikhilpujyar@shoolini.online":"admin",
+  "shyamadhikari@shoolini.online":"manager",
+  "nashrajabi@shoolini.online":"user",
+  "rohitkhosla@shooliniuniversity.com":"user",
+  "priyankasandhu@shoolini.online":"user",
+  "gopalidayal@shoolini.online":"user"
+};
+const PASSWORD = "Shoolini@123";
+let currentUser = null;
+
+// storage structure - added blacklisted
+let store = JSON.parse(localStorage.shoolini_crm_v1 || '{"students":[],"trained":[],"companies":[],"placements":[],"blacklisted":[]}');
+
+// chart objects
+let pieChart=null, lineChart=null, feedbackPie=null;
+
+// helpers
+function saveStore(){ localStorage.shoolini_crm_v1 = JSON.stringify(store); updateAllTables(); updateStats(); }
+function showHelp(){ showTab('help'); document.querySelector('a[data-tab="help"]').classList.add('active'); }
+function navClick(e){ e.preventDefault(); const tab = e.currentTarget.getAttribute('data-tab'); showTab(tab); }
+
+// LOGIN / LOGOUT
+function doLogin(){
+  const em = (document.getElementById('loginEmail').value||'').trim().toLowerCase();
+  const pw = (document.getElementById('loginPassword').value||'').trim();
+  if(!USERS[em]){ document.getElementById('loginMsg').innerText="❌ Unknown email"; return; }
+  if(pw !== PASSWORD){ document.getElementById('loginMsg').innerText="❌ Wrong password"; return; }
+  currentUser = em;
+  document.getElementById('loginCard').style.display='none';
+  document.getElementById('app').style.display='block';
+  document.getElementById('sidebarUser').innerText = (currentUser.split('@')[0]);
+  document.getElementById('sidebarEmail').innerText = currentUser;
+  // role-specific nav
+  if(USERS[currentUser] !== 'admin'){
+    // hide admin link for non-admin
+    document.getElementById('adminLink').style.display='none';
+  }
+  if(USERS[currentUser] !== 'admin' && USERS[currentUser] !== 'manager'){
+    // only admin & manager see Companies tab
+    [...document.querySelectorAll('.side-nav a')].forEach(a=>{
+      if(a.getAttribute('data-tab')==='companies') a.style.display='none';
+    });
+  }
+  showTab('dashboard');
+}
+
+function logout(){
+  location.reload();
+  // or set currentUser=null & show login - reload keeps localStorage intact
+}
+
+// TAB MANAGEMENT
+function showTab(tab){
+  document.querySelectorAll('.tab').forEach(el=>el.style.display='none');
+  const t = document.getElementById(tab);
+  if(t) t.style.display='block';
+  // mark active link
+  document.querySelectorAll('.side-nav a').forEach(a=>a.classList.remove('active'));
+  const link = document.querySelector(`.side-nav a[data-tab="${tab}"]`);
+  if(link) link.classList.add('active');
+  // special renders
+  if(tab === 'dashboard') renderCharts();
+  if(tab === 'students') renderStudentsTable();
+  if(tab === 'trained') renderTrainedTable();
+  if(tab === 'companies') renderCompaniesTable();
+  if(tab === 'placements') renderPlacementsTable();
+  if(tab === 'blacklisted') renderBlacklistedTable();
+  if(tab === 'followups') renderFollowups();
+  if(tab === 'feedback') renderFeedback();
+}
+
+// ------------------- Students Contacted Today -------------------
+function addStudentContact(){
+  const rec = {
+    name: (document.getElementById('s_fullname').value||'').trim(),
+    reg: (document.getElementById('s_regno').value||'').trim(),
+    batch: (document.getElementById('s_batch').value||'').trim(),
+    gender: (document.getElementById('s_gender').value||'').trim(),
+    sem: (document.getElementById('s_sem').value||'').trim(),
+    whatsapp: (document.getElementById('s_whatsapp').value||'').trim(),
+    phone: (document.getElementById('s_phone').value||'').trim(),
+    contactFor: (document.getElementById('s_contactFor').value||'').trim(),
+    time: (document.getElementById('s_time').value||'').trim(),
+    nextFollow: (document.getElementById('s_next').value||'').trim(),
+    callFeedback: (document.getElementById('s_feedback_oncall').value||'').trim(),
+    remarks: (document.getElementById('s_remarks').value||'').trim(),
+    addedBy: currentUser,
+    ts: new Date().toISOString()
+  };
+  if(!rec.name || !rec.reg){ alert('Please enter Name and Registration No'); return; }
+  store.students.unshift(rec);
+  saveStore();
+  alert('Student contact saved ✅');
+  // clear row inputs
+  ['s_fullname','s_regno','s_batch','s_gender','s_sem','s_whatsapp','s_phone','s_contactFor','s_time','s_next','s_feedback_oncall','s_remarks'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+}
+
+// render students table
+function renderStudentsTable(){
+  const tbody = document.querySelector('#studentsTable tbody');
+  const filter = (document.getElementById('filterStudent').value||'').toLowerCase().trim();
+  tbody.innerHTML = '';
+  const rows = store.students.filter(s => {
+    if(!filter) return true;
+    return (s.name||'').toLowerCase().includes(filter) || (s.reg||'').toLowerCase().includes(filter);
+  });
+  rows.forEach(r=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${escapeHtml(r.reg)}</td>
+                    <td>${escapeHtml(r.name)}</td>
+                    <td>${escapeHtml(r.batch)}</td>
+                    <td>${escapeHtml(r.contactFor)}</td>
+                    <td>${escapeHtml(r.time)}</td>
+                    <td>${escapeHtml(r.nextFollow)}</td>
+                    <td>${escapeHtml(r.callFeedback)}</td>
+                    <td>${escapeHtml(r.addedBy)}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// ------------------- Trained -------------------
+function addTrained(){
+  const rec = {
+    name: (document.getElementById('t_name').value||'').trim(),
+    reg: (document.getElementById('t_reg').value||'').trim(),
+    company: (document.getElementById('t_company').value||'').trim(),
+    phone: (document.getElementById('t_phone').value||'').trim(),
+    city: (document.getElementById('t_city').value||'').trim(),
+    english: (document.getElementById('t_english').value||'').trim(),
+    gender: (document.getElementById('t_gender').value||'').trim(),
+    sem: (document.getElementById('t_sem').value||'').trim(),
+    batch: (document.getElementById('t_batch').value||'').trim(),
+    date: (document.getElementById('t_date').value||'').trim(),
+    response: (document.getElementById('t_response').value||'').trim(),
+    feedback: (document.getElementById('t_feedback').value||'').trim(),
+    addedBy: currentUser,
+    ts: new Date().toISOString()
+  };
+  if(!rec.name || !rec.reg){ alert('Please enter name & reg'); return; }
+  store.trained.unshift(rec);
+  saveStore();
+  alert('Trained record saved ✅');
+  ['t_name','t_reg','t_company','t_phone','t_city','t_english','t_gender','t_sem','t_batch','t_date','t_response','t_feedback'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+}
+
+function renderTrainedTable(){
+  const tbody = document.querySelector('#trainedTable tbody');
+  tbody.innerHTML='';
+  store.trained.forEach(r=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML = `<td>${escapeHtml(r.reg)}</td><td>${escapeHtml(r.name)}</td><td>${escapeHtml(r.company)}</td><td>${escapeHtml(r.english)}</td><td>${escapeHtml(r.phone)}</td><td>${escapeHtml(r.date)}</td><td>${escapeHtml(r.addedBy)}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// ------------------- Companies -------------------
+function addCompany(){
+  if(USERS[currentUser] !== 'admin' && USERS[currentUser] !== 'manager'){ alert('Only Nikhil or Shyam can add companies'); return; }
+  const rec = {
+    name: (document.getElementById('c_name').value||'').trim(),
+    type: (document.getElementById('c_type').value||'').trim(),
+    date: (document.getElementById('c_date').value||'').trim(),
+    loc: (document.getElementById('c_loc').value||'').trim(),
+    format: (document.getElementById('c_format').value||'').trim(),
+    skill: (document.getElementById('c_skill').value||'').trim(),
+    ctc: (document.getElementById('c_ctc').value||'').trim(),
+    jd: (document.getElementById('c_jd').value||'').trim(),
+    batch: (document.getElementById('c_batch2').value||'').trim(),
+    addedBy: currentUser, ts:new Date().toISOString()
+  };
+  if(!rec.name){ alert('Enter company name'); return; }
+  store.companies.unshift(rec);
+  saveStore();
+  alert('Company saved ✅');
+  ['c_name','c_type','c_date','c_loc','c_format','c_skill','c_ctc','c_jd','c_batch2'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+}
+
+function renderCompaniesTable(){
+  const tbody = document.querySelector('#companiesTable tbody'); tbody.innerHTML='';
+  store.companies.forEach(r=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML = `<td>${escapeHtml(r.name)}</td><td>${escapeHtml(r.type)}</td><td>${escapeHtml(r.date)}</td><td>${escapeHtml(r.ctc)}</td><td>${r.jd?`<a href="${escapeHtml(r.jd)}" target="_blank">JD</a>`:''}</td><td>${escapeHtml(r.addedBy)}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// ------------------- Placements -------------------
+function addPlacement(){
+  const rec = {
+    name: (document.getElementById('p_name').value||'').trim(),
+    reg: (document.getElementById('p_reg').value||'').trim(),
+    company: (document.getElementById('p_company').value||'').trim(),
+    ctc: (document.getElementById('p_ctc').value||'').trim(),
+    date: (document.getElementById('p_date').value||'').trim(),
+    hr: (document.getElementById('p_hr').value||'').trim(),
+    mode: (document.getElementById('p_mode').value||'').trim(),
+    remarks: (document.getElementById('p_remarks').value||'').trim(),
+    addedBy: currentUser, ts: new Date().toISOString()
+  };
+  if(!rec.name || !rec.reg){ alert('Enter name & reg'); return; }
+  store.placements.unshift(rec); saveStore();
+  alert('Placement saved ✅');
+  ['p_name','p_reg','p_company','p_ctc','p_date','p_hr','p_mode','p_remarks'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+}
+
+function renderPlacementsTable(){
+  const tbody = document.querySelector('#placementsTable tbody'); tbody.innerHTML='';
+  store.placements.forEach(r=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML = `<td>${escapeHtml(r.reg)}</td><td>${escapeHtml(r.name)}</td><td>${escapeHtml(r.company)}</td><td>${escapeHtml(r.ctc)}</td><td>${escapeHtml(r.date)}</td><td>${escapeHtml(r.addedBy)}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// ------------------- Blacklisted Students (NEW) -------------------
+function addBlacklisted(){
+  const rec = {
+    name:(document.getElementById('b_name').value||'').trim(),
+    reg:(document.getElementById('b_reg').value||'').trim(),
+    batch:(document.getElementById('b_batch').value||'').trim(),
+    course:(document.getElementById('b_course').value||'').trim(),
+    sem:(document.getElementById('b_sem').value||'').trim(),
+    offer:(document.getElementById('b_offer').value||'').trim(),
+    reason:(document.getElementById('b_reason').value||'').trim(),
+    trainer:(document.getElementById('b_trainer').value||'').trim(),
+    counsellor:(document.getElementById('b_counsellor').value||'').trim(),
+    addedBy: currentUser,
+    ts: new Date().toISOString()
+  };
+  if(!rec.name || !rec.reg){ alert('Please enter Name and Registration No'); return; }
+  store.blacklisted.unshift(rec);
+  saveStore();
+  alert('Blacklisted record saved 🚫');
+  // clear inputs
+  ['b_name','b_reg','b_batch','b_course','b_sem','b_offer','b_reason','b_trainer','b_counsellor'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+}
+
+function renderBlacklistedTable(){
+  const tbody = document.querySelector('#blacklistedTable tbody');
+  tbody.innerHTML = '';
+  store.blacklisted.forEach(r=>{
+    const tr = document.createElement('tr');
+    tr.classList.add('red-row');
+    tr.innerHTML = `<td>${escapeHtml(r.reg)}</td>
+                    <td>${escapeHtml(r.name)}</td>
+                    <td>${escapeHtml(r.batch)}</td>
+                    <td>${escapeHtml(r.course)}</td>
+                    <td>${escapeHtml(r.sem)}</td>
+                    <td>${r.offer?`<a href="${escapeHtml(r.offer)}" target="_blank">Link</a>`:''}</td>
+                    <td>${escapeHtml(r.reason)}</td>
+                    <td>${escapeHtml(r.trainer)}</td>
+                    <td>${escapeHtml(r.counsellor)}</td>
+                    <td>${escapeHtml(r.addedBy)}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// ------------------- Followups -------------------
+function renderFollowups(){
+  const tbody = document.querySelector('#followupTable tbody'); tbody.innerHTML='';
+  const today = new Date().toISOString().slice(0,10);
+  const list = store.students.filter(s=>s.nextFollow && s.nextFollow <= today);
+  list.forEach(r=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML = `<td>${escapeHtml(r.reg)}</td><td>${escapeHtml(r.name)}</td><td>${escapeHtml(r.nextFollow)}</td><td>${escapeHtml(r.remarks)}</td><td>${escapeHtml(r.addedBy)}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// ------------------- Feedback Summary & Stats -------------------
+function renderFeedback(){
+  const counts = {Polite:0,Neutral:0,Rude:0,'No Reply':0,Other:0};
+  store.students.forEach(s=>{
+    const f = s.callFeedback || 'Other';
+    if(counts[f] !== undefined) counts[f]++; else counts.Other++;
+  });
+  const data = Object.values(counts);
+  const labels = Object.keys(counts);
+  if(feedbackPie) feedbackPie.destroy();
+  const ctx = document.getElementById('feedbackPie').getContext('2d');
+  feedbackPie = new Chart(ctx,{type:'doughnut',data:{labels, datasets:[{data, backgroundColor:['#00c49f','#ffd966','#ff6b6b','#9ca3af','#c7d2fe']}]}, options:{responsive:true}});
+  const total = store.students.length;
+  const polite = counts.Polite, noreply = counts['No Reply'], rude = counts.Rude;
+  document.getElementById('feedbackStats').innerHTML = `<b>Polite:</b> ${polite} | <b>No-reply:</b> ${noreply} | <b>Rude:</b> ${rude} | <b>Total Contacts:</b> ${total}`;
+  document.getElementById('rudeCount').innerText = `Rude / No-reply combined: ${rude + noreply}`;
+}
+
+// ------------------- Search -->
+function doSearch(){
+  const reg = (document.getElementById('searchRegInput').value||'').trim();
+  if(!reg){ alert('Enter registration number'); return; }
+  const student = store.students.find(s=>s.reg === reg) || null;
+  const trainings = store.trained.filter(t=>t.reg === reg);
+  const placements = store.placements.filter(p=>p.reg === reg);
+  const companies = store.companies.filter(c=> c.name && c.addedBy); // general company list
+  let out = '';
+  if(!student){ document.getElementById('searchOutput').innerHTML = '<div class="small">No student found.</div>'; return; }
+  out += `<h4>${escapeHtml(student.name)} — ${escapeHtml(student.reg)}</h4>`;
+  out += `<div class="small"><b>Batch:</b> ${escapeHtml(student.batch||'')} | <b>Phone:</b> ${escapeHtml(student.phone||student.whatsapp||'')}</div>`;
+  out += `<hr><b>Contacts:</b><br>${store.students.filter(s=>s.reg===reg).map(s=>`${s.contactFor} (${s.time||'time'}) by ${s.addedBy}`).join('<br>')||'No contacts.'}`;
+  out += `<hr><b>Trainings (${trainings.length}):</b><br>${trainings.map(t=>`${t.company} — ${t.date || ''} — ${t.response}`).join('<br>')||'No training.'}`;
+  out += `<hr><b>Placements (${placements.length}):</b><br>${placements.map(p=>`${p.company} — ${p.ctc}`).join('<br>')||'No placement.'}`;
+  // if blacklisted entry exists for this reg, show note
+  const bl = store.blacklisted.find(b => b.reg === reg);
+  if(bl){
+    out += `<hr><b style="color:#b91c1c">Blacklisted:</b> ${escapeHtml(bl.reason || '—')} — added by ${escapeHtml(bl.addedBy)}`;
+  }
+  document.getElementById('searchOutput').innerHTML = out;
+}
+function renderSearchAll(){
+  const out = store.students.map(s=>`${s.reg} • ${s.name} • ${s.batch}`).join('<br>');
+  document.getElementById('searchOutput').innerHTML = `<div class="small">${out||'No students yet'}</div>`;
+}
+
+// ------------------- Charts (Dashboard) -------------------
+function renderCharts(){
+  // pie: contacted for reasons
+  const reasonCounts = {};
+  store.students.forEach(s => { const k = s.contactFor || 'Other'; reasonCounts[k] = (reasonCounts[k]||0)+1; });
+  const labels = Object.keys(reasonCounts);
+  const data = labels.map(l=>reasonCounts[l]);
+
+  const pieCtx = document.getElementById('pieChart').getContext('2d');
+  if(pieChart) pieChart.destroy();
+  pieChart = new Chart(pieCtx, { type:'pie', data:{ labels, datasets:[{data, backgroundColor:['#007bff','#00c49f','#ffbb28','#ff6b6b','#9ca3af'] }]}, options:{responsive:true} });
+
+  // line: last 14 days contacts
+  const days = {};
+  for(let i=13;i>=0;i--){ const d = new Date(); d.setDate(d.getDate()-i); const key = d.toISOString().slice(0,10); days[key]=0; }
+  store.students.forEach(s => { const d = (s.ts||'').slice(0,10); if(d in days) days[d]++; });
+  const lineLabels = Object.keys(days);
+  const lineData = Object.values(days);
+
+  const lineCtx = document.getElementById('lineChart').getContext('2d');
+  if(lineChart) lineChart.destroy();
+  lineChart = new Chart(lineCtx, { type:'line', data:{ labels:lineLabels, datasets:[{ label:'Contacts', data:lineData, borderColor:'#0046ff', backgroundColor:'rgba(0,70,255,0.08)', fill:true }]}, options:{responsive:true, scales:{y:{beginAtZero:true}}} });
+}
+
+// ------------------- Export CSV / JSON / Import CSV -------------------
+function exportCSV(type){
+  const arr = store[type];
+  if(!arr || arr.length===0){ alert('No data to export'); return; }
+  const keys = Object.keys(arr[0]);
+  const csv = [keys.join(',')].concat(arr.map(r => keys.map(k => `"${String(r[k]||'').replace(/"/g,'""')}"`).join(',')).join('\n'));
+  const blob = new Blob([csv.join('\n')], {type:'text/csv'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${type}.csv`; a.click();
+}
+
+function exportAll(){
+  // include blacklisted in exportAll
+  exportCSV('students'); setTimeout(()=>exportCSV('trained'),400); setTimeout(()=>exportCSV('companies'),800); setTimeout(()=>exportCSV('placements'),1200); setTimeout(()=>exportCSV('blacklisted'),1600);
+}
+
+function backupJSON(){
+  const blob = new Blob([JSON.stringify(store,null,2)], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `shoolini_crm_backup_${new Date().toISOString().slice(0,10)}.json`; a.click();
+}
+function restorePrompt(){
+  const file = document.createElement('input'); file.type='file'; file.accept='.json';
+  file.onchange = e => {
+    const f = e.target.files[0];
+    const r = new FileReader();
+    r.onload = ()=>{ try{ const obj = JSON.parse(r.result); if(confirm('Restore will replace current data. Continue?')){ store = obj; saveStore(); alert('Restored'); } }catch(err){ alert('Invalid JSON') } };
+    r.readAsText(f);
+  };
+  file.click();
+}
+
+function importCSV(evt,type){
+  const file = evt.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => { processCSVText(e.target.result, type); };
+  reader.readAsText(file);
+}
+function bulkPaste(type){
+  const txt = prompt('Paste CSV rows (each row comma-separated). Example header must match field order. OK to continue?');
+  if(!txt) return;
+  processCSVText(txt, type);
+}
+function processCSVText(text,type){
+  const lines = text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+  lines.forEach(line=>{
+    const cols = line.split(',');
+    if(type==='students'){
+      // Expect: reg,name,batch,gender,sem,whatsapp,phone,contactFor,time,nextFollow,callFeedback,remarks,addedBy
+      const rec = { reg:cols[0]||'', name:cols[1]||'', batch:cols[2]||'', gender:cols[3]||'', sem:cols[4]||'', whatsapp:cols[5]||'', phone:cols[6]||'', contactFor:cols[7]||'', time:cols[8]||'', nextFollow:cols[9]||'', callFeedback:cols[10]||'', remarks:cols[11]||'', addedBy:cols[12]||'bulk', ts:new Date().toISOString() };
+      store.students.unshift(rec);
+    } else if(type==='trained'){
+      // reg,name,company,phone,city,english,gender,sem,batch,date,response,feedback,addedBy
+      const rec = { reg:cols[0]||'', name:cols[1]||'', company:cols[2]||'', phone:cols[3]||'', city:cols[4]||'', english:cols[5]||'', gender:cols[6]||'', sem:cols[7]||'', batch:cols[8]||'', date:cols[9]||'', response:cols[10]||'', feedback:cols[11]||'', addedBy:cols[12]||'bulk', ts:new Date().toISOString() };
+      store.trained.unshift(rec);
+    } else if(type==='companies'){
+      // name,type,date,loc,format,skill,ctc,jd,batch,addedBy
+      const rec = { name:cols[0]||'', type:cols[1]||'', date:cols[2]||'', loc:cols[3]||'', format:cols[4]||'', skill:cols[5]||'', ctc:cols[6]||'', jd:cols[7]||'', batch:cols[8]||'', addedBy:cols[9]||'bulk', ts:new Date().toISOString() };
+      store.companies.unshift(rec);
+    } else if(type==='blacklisted'){
+      // reg,name,batch,course,sem,offer,reason,trainer,counsellor,addedBy
+      const rec = { reg:cols[0]||'', name:cols[1]||'', batch:cols[2]||'', course:cols[3]||'', sem:cols[4]||'', offer:cols[5]||'', reason:cols[6]||'', trainer:cols[7]||'', counsellor:cols[8]||'', addedBy:cols[9]||'bulk', ts:new Date().toISOString() };
+      store.blacklisted.unshift(rec);
+    }
+  });
+  saveStore();
+  alert(`Imported ${lines.length} rows into ${type}`);
+}
+
+// ------------------- Stats & Update Renders -------------------
+function updateStats(){
+  document.getElementById('kpiStudents').innerText = store.students.length;
+  document.getElementById('kpiCompanies').innerText = store.companies.length;
+  document.getElementById('kpiTrained').innerText = store.trained.length;
+  // safe guards for missing IDs in original layout
+  if(document.getElementById('countStudents')) document.getElementById('countStudents').innerText = store.students.length;
+  if(document.getElementById('countCompanies')) document.getElementById('countCompanies').innerText = store.companies.length;
+  if(document.getElementById('countTrained')) document.getElementById('countTrained').innerText = store.trained.length;
+  renderStudentsTable(); renderTrainedTable(); renderCompaniesTable(); renderPlacementsTable(); renderFollowups(); renderFeedback(); renderBlacklistedTable();
+  renderCharts();
+}
+
+function updateAllTables(){ renderStudentsTable(); renderTrainedTable(); renderCompaniesTable(); renderPlacementsTable(); renderFollowups(); renderFeedback(); renderBlacklistedTable(); renderCharts(); }
+
+// ------------------- Utilities -------------------
+function escapeHtml(s){ if(!s && s!==0) return ''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ------------------- Force clear for safety (admin only) -------------------
+function forceClear(){
+  if(currentUser !== 'nikhilpujyar@shoolini.online'){ alert('Only Nikhil can clear'); return; }
+  if(!confirm('This will delete ALL data in local browser storage. Proceed?')) return;
+  store = {students:[], trained:[], companies:[], placements:[], blacklisted:[]};
+  saveStore();
+  alert('All cleared');
+}
+
+// ------------------- Initial Render on load -------------------
+(function init(){
+  // ensure store fields exist
+  store.students = store.students || [];
+  store.trained = store.trained || [];
+  store.companies = store.companies || [];
+  store.placements = store.placements || [];
+  store.blacklisted = store.blacklisted || [];
+  // don't show app until login
+  document.getElementById('app').style.display = 'none';
+  // Pre-render small things
+  updateAllTables();
+})();
+
+</script>
+
+</body>
+</html>
